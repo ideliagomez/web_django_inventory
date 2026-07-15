@@ -4,7 +4,7 @@ A comprehensive inventory management system built with Django for tracking produ
 
 ---
 
-## 📋 Table of Contents
+## Table of Contents
 
 - [Features](#features)
 - [Tech Stack](#tech-stack)
