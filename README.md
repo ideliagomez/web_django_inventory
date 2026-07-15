@@ -4,22 +4,6 @@ A comprehensive inventory management system built with Django for tracking produ
 
 ---
 
-## Table of Contents
-
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Quick Start](#quick-start)
-- [Default Credentials](#default-credentials)
-- [Project Structure](#project-structure)
-- [Key Modules](#key-modules)
-- [Commands](#commands)
-- [Environment Variables](#environment-variables)
-- [Browser Support](#browser-support)
-- [Contributing](#contributing)
-- [License](#license)
-
----
-
 ## Features
 
 - **Dashboard**: Overview of key metrics and recent activity
