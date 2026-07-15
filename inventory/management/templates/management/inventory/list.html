@@ -1,0 +1,563 @@
+{% extends 'base.html' %}
+
+{% block module_name %}inventory{% endblock %}
+{% block title %}Inventory{% endblock %}
+
+{% block content %}
+<!-- Page header -->
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <h1><i class="fas fa-boxes"></i> Inventory Management</h1>
+        <div class="btn-group">
+            <button class="btn btn-outline-primary export-excel" 
+                    data-table="inventoryTable"
+                    data-bs-toggle="tooltip" 
+                    title="Export to Excel">
+                <i class="fas fa-file-excel"></i>
+            </button>
+            <button class="btn btn-outline-info" 
+                    onclick="printInventory()"
+                    data-bs-toggle="tooltip" 
+                    title="Print report">
+                <i class="fas fa-print"></i>
+            </button>
+            <a href="{% url 'catalog' %}" 
+               class="btn btn-primary-standard"
+               data-bs-toggle="tooltip" 
+               title="Add products">
+                <i class="fas fa-plus"></i> New Product
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Inventory Summary -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card card-stat bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">Total Products</h6>
+                        <h3 class="mb-0">{{ page_obj.paginator.count }}</h3>
+                    </div>
+                    <i class="fas fa-box fa-2x opacity-75"></i>
+                </div>
+                <small class="opacity-75">Registered in the system</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card card-stat bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">Total Stock</h6>
+                        <h3 class="mb-0">{{ total_stock|default:0 }}</h3>
+                    </div>
+                    <i class="fas fa-cubes fa-2x opacity-75"></i>
+                </div>
+                <small class="opacity-75">Units in inventory</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card card-stat bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">Low Stock (<5)</h6>
+                        <h3 class="mb-0">{{ low_stock_products|default:0 }}</h3>
+                    </div>
+                    <i class="fas fa-exclamation-triangle fa-2x opacity-75"></i>
+                </div>
+                <small class="opacity-75">Need restocking</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card card-stat bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">Critical Stock (≤2)</h6>
+                        <h3 class="mb-0">{{ critical_products|default:0 }}</h3>
+                    </div>
+                    <i class="fas fa-exclamation-circle fa-2x opacity-75"></i>
+                </div>
+                <small class="opacity-75">Urgent restocking needed</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search bar -->
+<div class="card card-form mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <!-- GET parameters -->
+            {% if request.GET.stock %}
+                <input type="hidden" name="stock" value="{{ request.GET.stock }}">
+            {% endif %}
+            {% if request.GET.sort %}
+                <input type="hidden" name="sort" value="{{ request.GET.sort }}">
+            {% endif %}
+            {% if rows_per_page %}
+                <input type="hidden" name="rows" value="{{ rows_per_page }}">
+            {% endif %}
+            
+            <div class="col-md-10">
+                <div class="search-container">
+                    <input type="text" 
+                           class="form-control search-input" 
+                           name="search" 
+                           placeholder="Search by product name or brand..." 
+                           value="{{ search_query }}"
+                           id="searchInput"
+                           data-table="inventoryTable">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary-standard w-100">
+                    <i class="fas fa-search"></i> Search
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Inventory Table -->
+<div class="card card-list">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-list"></i> Inventory Details</h5>
+    </div>
+    
+    <div class="card-body">
+        {% if inventory %}
+        <div class="table-responsive">
+            <table class="table table-standard" id="inventoryTable">
+                <thead>
+                    <tr>
+                        <th>
+                            <a href="?sort={% if request.GET.sort == 'name' %}-name{% else %}name{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}{% if request.GET.stock %}&stock={{ request.GET.stock }}{% endif %}{% if rows_per_page %}&rows={{ rows_per_page }}{% endif %}" 
+                               class="text-decoration-none">
+                                Product 
+                                {% if request.GET.sort == 'name' %}<i class="fas fa-sort-up"></i>
+                                {% elif request.GET.sort == '-name' %}<i class="fas fa-sort-down"></i>
+                                {% else %}<i class="fas fa-sort"></i>{% endif %}
+                            </a>
+                        </th>
+                        <th>Brand</th>
+                        <th class="text-center">
+                            <a href="?sort={% if request.GET.sort == 'initial_stock' %}-initial_stock{% else %}initial_stock{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}{% if request.GET.stock %}&stock={{ request.GET.stock }}{% endif %}{% if rows_per_page %}&rows={{ rows_per_page }}{% endif %}" 
+                               class="text-decoration-none">
+                                Initial Stock
+                                {% if request.GET.sort == 'initial_stock' %}<i class="fas fa-sort-up"></i>
+                                {% elif request.GET.sort == '-initial_stock' %}<i class="fas fa-sort-down"></i>
+                                {% else %}<i class="fas fa-sort"></i>{% endif %}
+                            </a>
+                        </th>
+                        <th class="text-center">
+                            <a href="?sort={% if request.GET.sort == 'total_purchases' %}-total_purchases{% else %}total_purchases{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}{% if request.GET.stock %}&stock={{ request.GET.stock }}{% endif %}{% if rows_per_page %}&rows={{ rows_per_page }}{% endif %}" 
+                               class="text-decoration-none">
+                                Purchases
+                                {% if request.GET.sort == 'total_purchases' %}<i class="fas fa-sort-up"></i>
+                                {% elif request.GET.sort == '-total_purchases' %}<i class="fas fa-sort-down"></i>
+                                {% else %}<i class="fas fa-sort"></i>{% endif %}
+                            </a>
+                        </th>
+                        <th class="text-center">
+                            <a href="?sort={% if request.GET.sort == 'total_sales' %}-total_sales{% else %}total_sales{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}{% if request.GET.stock %}&stock={{ request.GET.stock }}{% endif %}{% if rows_per_page %}&rows={{ rows_per_page }}{% endif %}" 
+                               class="text-decoration-none">
+                                Sales
+                                {% if request.GET.sort == 'total_sales' %}<i class="fas fa-sort-up"></i>
+                                {% elif request.GET.sort == '-total_sales' %}<i class="fas fa-sort-down"></i>
+                                {% else %}<i class="fas fa-sort"></i>{% endif %}
+                            </a>
+                        </th>
+                        <th class="text-center">
+                            <a href="?sort={% if request.GET.sort == 'current_stock' %}-current_stock{% else %}current_stock{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}{% if request.GET.stock %}&stock={{ request.GET.stock }}{% endif %}{% if rows_per_page %}&rows={{ rows_per_page }}{% endif %}" 
+                               class="text-decoration-none">
+                                Current Stock
+                                {% if request.GET.sort == 'current_stock' %}<i class="fas fa-sort-up"></i>
+                                {% elif request.GET.sort == '-current_stock' %}<i class="fas fa-sort-down"></i>
+                                {% else %}<i class="fas fa-sort"></i>{% endif %}
+                            </a>
+                        </th>
+                        <th class="text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in inventory %}
+                    <tr class="inventory-row {% if item.current_stock <= 2 %}stock-critical{% elif item.current_stock <= 5 %}stock-low{% else %}stock-normal{% endif %}"
+                        data-id="{{ item.product_id }}" 
+                        data-stock="{{ item.current_stock }}">
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="product-icon me-2">
+                                    <i class="fas fa-box text-primary"></i>
+                                </div>
+                                <div>
+                                    <strong class="product-name">{{ item.name }}</strong>
+                                    <br>
+                                    <small class="text-muted">
+                                        <i class="fas fa-hashtag"></i> ID: {{ item.product_id }}
+                                    </small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if item.brand %}
+                            <span class="badge badge-standard bg-secondary product-brand">{{ item.brand }}</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <span class="badge badge-standard bg-light text-dark">
+                                {{ item.initial_stock|default:0 }}
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge badge-standard bg-success">
+                                {{ item.total_purchases|default:0 }}
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge badge-standard bg-danger">
+                                {{ item.total_sales|default:0 }}
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge badge-standard 
+                                {% if item.current_stock > 5 %}bg-success
+                                {% elif item.current_stock > 2 %}bg-warning
+                                {% else %}bg-danger{% endif %}">
+                                {{ item.current_stock|default:0 }}
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            {% if item.current_stock > 5 %}
+                            <span class="badge badge-standard bg-success">
+                                <i class="fas fa-check-circle"></i> Normal
+                            </span>
+                            {% elif item.current_stock > 2 %}
+                            <span class="badge badge-standard bg-warning">
+                                <i class="fas fa-exclamation-triangle"></i> Low
+                            </span>
+                            {% elif item.current_stock > 0 %}
+                            <span class="badge badge-standard bg-danger">
+                                <i class="fas fa-exclamation-circle"></i> Critical
+                            </span>
+                            {% else %}
+                            <span class="badge badge-standard bg-dark">
+                                <i class="fas fa-times-circle"></i> Out of Stock
+                            </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <div class="d-flex align-items-center">
+                <form method="get" class="d-flex align-items-center mb-0">
+                    <!-- GET parameters -->
+                    {% if search_query %}
+                        <input type="hidden" name="search" value="{{ search_query }}">
+                    {% endif %}
+                    {% if request.GET.stock %}
+                        <input type="hidden" name="stock" value="{{ request.GET.stock }}">
+                    {% endif %}
+                    {% if request.GET.sort %}
+                        <input type="hidden" name="sort" value="{{ request.GET.sort }}">
+                    {% endif %}
+                    
+                    <label class="me-2 mb-0">Show:</label>
+                    <select name="rows" class="form-select form-select-sm w-auto me-2" onchange="this.form.submit()">
+                        {% for option in row_options %}
+                            <option value="{{ option }}" {% if rows_per_page == option %}selected{% endif %}>{{ option }}</option>
+                        {% endfor %}
+                    </select>
+                    <span class="me-3">records</span>
+                </form>
+            </div>
+
+            <nav aria-label="Pagination">
+                <ul class="pagination justify-content-center mb-0">
+                    <!-- Previous Button -->
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" 
+                               href="?page={{ page_obj.previous_page_number }}&rows={{ rows_per_page }}{% if search_query %}&search={{ search_query }}{% endif %}{% if request.GET.stock %}&stock={{ request.GET.stock }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}">
+                                &laquo; Previous
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">&laquo; Previous</span>
+                        </li>
+                    {% endif %}
+
+                    <!-- Page numbers -->
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ num }}</span>
+                            </li>
+                        {% elif num > page_obj.number|add:-3 and num < page_obj.number|add:3 %}
+                            <li class="page-item">
+                                <a class="page-link" 
+                                   href="?page={{ num }}&rows={{ rows_per_page }}{% if search_query %}&search={{ search_query }}{% endif %}{% if request.GET.stock %}&stock={{ request.GET.stock }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}">
+                                    {{ num }}
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    <!-- Next Button -->
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" 
+                               href="?page={{ page_obj.next_page_number }}&rows={{ rows_per_page }}{% if search_query %}&search={{ search_query }}{% endif %}{% if request.GET.stock %}&stock={{ request.GET.stock }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}">
+                                Next &raquo;
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">Next &raquo;</span>
+                        </li>
+                    {% endif %}
+                </ul>
+                
+                <!-- Page information -->
+                <p class="text-center text-muted mt-2 mb-0">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}    
+                </p>
+            </nav>
+        </div>
+
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="fas fa-boxes"></i>
+            </div>
+            <h3 class="empty-state-title">No products in inventory</h3>
+            <p class="empty-state-message">
+                {% if search_query or request.GET.stock %}
+                    No products found with the applied filters.
+                {% else %}
+                    Start by adding products to the catalog to see them here.
+                {% endif %}
+            </p>
+            {% if search_query or request.GET.stock %}
+                <a href="?" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Clear filters
+                </a>
+            {% endif %}
+            <a href="{% url 'catalog' %}" class="btn btn-primary-standard">
+                <i class="fas fa-plus-circle"></i> Add Products
+            </a>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="card-footer">
+        <div class="row align-items-center">
+            <div class="col-md-12 text-center">
+                <small class="text-muted">
+                    <i class="fas fa-info-circle"></i> 
+                    Updated: {{ now|date:"d/m/Y H:i" }}
+                    {% if request.GET.stock %}
+                        | Filter: {{ request.GET.stock|title }}
+                    {% endif %}
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Low Stock Panel -->
+{% if low_stock_products > 0 %}
+<div class="card border-warning mt-4">
+    <div class="card-header bg-warning text-white">
+        <h5 class="mb-0">
+            <i class="fas fa-exclamation-triangle"></i> 
+            Products Needing Attention (Total: {{ low_stock_products }})
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            {% for item in page_obj.paginator.object_list %}
+                {% if item.current_stock <= 5 %}
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card border-{% if item.current_stock == 0 %}danger{% elif item.current_stock <= 2 %}danger{% else %}warning{% endif %}">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">{{ item.name }}</h6>
+                                    <small class="text-muted">{{ item.brand|default:"No brand" }}</small>
+                                </div>
+                                <span class="badge badge-standard bg-{% if item.current_stock == 0 %}danger{% elif item.current_stock <= 2 %}danger{% else %}warning{% endif %}">
+                                    {{ item.current_stock }}
+                                </span>
+                            </div>
+                            <div class="mt-2">
+                                <small>
+                                    ID: {{ item.product_id }} | Current stock: {{ item.current_stock }}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Function to print inventory
+function printInventory() {
+    // Save original HTML
+    let originalContent = document.body.innerHTML;
+    
+    // Create optimized content for printing
+    let printContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Inventory Report</title>
+            <style>
+                body { font-family: Arial, sans-serif; margin: 20px; }
+                h1 { color: #333; border-bottom: 2px solid #333; padding-bottom: 10px; }
+                table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                th { background-color: #f5f5f5; }
+                .total-row { font-weight: bold; background-color: #f0f0f0; }
+                @media print {
+                    .no-print { display: none; }
+                }
+            </style>
+        </head>
+        <body>
+            <h1>Inventory Report</h1>
+            <p><strong>Date:</strong> ${new Date().toLocaleDateString()}</p>
+            <p><strong>Total Products:</strong> {{ page_obj.paginator.count }}</p>
+            <p><strong>Total Stock:</strong> {{ total_stock|default:0 }}</p>
+            <p><strong>Low Stock:</strong> {{ low_stock_products|default:0 }}</p>
+            <p><strong>Critical Stock:</strong> {{ critical_products|default:0 }}</p>
+            
+            {% if search_query %}
+                <p><strong>Search:</strong> {{ search_query }}</p>
+            {% endif %}
+            {% if request.GET.stock %}
+                <p><strong>Filter:</strong> {{ request.GET.stock|title }}</p>
+            {% endif %}
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Brand</th>
+                        <th>Initial Stock</th>
+                        <th>Purchases</th>
+                        <th>Sales</th>
+                        <th>Current Stock</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in page_obj.paginator.object_list %}
+                    <tr>
+                        <td>{{ item.name }}</td>
+                        <td>{{ item.brand|default:"-" }}</td>
+                        <td>{{ item.initial_stock|default:0 }}</td>
+                        <td>{{ item.total_purchases|default:0 }}</td>
+                        <td>{{ item.total_sales|default:0 }}</td>
+                        <td>{{ item.current_stock|default:0 }}</td>
+                        <td>
+                            {% if item.current_stock > 5 %}Normal
+                            {% elif item.current_stock > 2 %}Low
+                            {% elif item.current_stock > 0 %}Critical
+                            {% else %}Out of Stock
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            
+            <div style="margin-top: 30px; text-align: center; font-size: 12px; color: #666;">
+                <p>Automatically generated by Inventory Management System</p>
+                <p>${new Date().toLocaleString()}</p>
+            </div>
+        </body>
+        </html>
+    `;
+    
+    // Open print window
+    let printWindow = window.open('', '_blank');
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.focus();
+    
+    setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+    }, 500);
+}
+
+// Initialize specific functionalities
+$(document).ready(function() {
+    // Highlight low stock rows
+    $('.inventory-row').each(function() {
+        let stock = parseInt($(this).data('stock')) || 0;
+        if (stock <= 2) {
+            $(this).addClass('table-danger');
+        } else if (stock <= 5) {
+            $(this).addClass('table-warning');
+        }
+    });
+    
+    // Real-time search 
+    $('#searchInput').on('input', function() {
+        let searchTerm = $(this).val().toLowerCase();
+        let visibleRows = 0;
+        
+        $('.inventory-row').each(function() {
+            let productName = $(this).find('.product-name').text().toLowerCase();
+            let productBrand = $(this).find('.product-brand').text().toLowerCase();
+            let productId = $(this).data('id').toString();
+            
+            let matches = productName.includes(searchTerm) || 
+                          productId.includes(searchTerm) ||
+                          productBrand.includes(searchTerm);
+            
+            if (matches) {
+                $(this).show();
+                visibleRows++;
+            } else {
+                $(this).hide();
+            }
+        });
+        
+        if (visibleRows === 0 && searchTerm.length > 0) {
+            // Optional: Show no results message
+        }
+    });
+    
+    // Tooltips
+    $('[data-bs-toggle="tooltip"]').tooltip();
+});
+</script>
+{% endblock %}

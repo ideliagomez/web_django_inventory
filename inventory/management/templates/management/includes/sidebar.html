@@ -1,0 +1,119 @@
+<!-- Sidebar -->
+<div class="sidebar position-sticky pt-3">
+
+    <!-- Main menu -->
+    <ul class="nav flex-column">
+
+        <!-- Section: HOME -->
+        <li class="nav-item">
+            <h6 class="sidebar-heading">HOME</h6>
+        </li>
+
+        <!-- Dashboard -->
+        <li class="nav-item">
+            {% url 'dashboard' as dashboard_url %}
+            <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+               href="{{ dashboard_url }}">
+                <i class="fas fa-tachometer-alt"></i>
+                Dashboard
+            </a>
+        </li>
+
+        <!-- Section: INVENTORY -->
+        <li class="nav-item">
+            <h6 class="sidebar-heading">INVENTORY</h6>
+        </li>
+
+        <!-- Inventory -->
+        <li class="nav-item">
+            {% url 'inventory_list' as inventory_url %}
+            <a class="nav-link
+                {% if 'inventory' in request.resolver_match.url_name %}
+                    active
+                {% endif %}"
+               href="{{ inventory_url }}">
+                <i class="fas fa-boxes"></i>
+                Inventory
+            </a>
+        </li>
+
+        <!-- Catalog -->
+        <li class="nav-item">
+            {% url 'catalog' as catalog_url %}
+            <a class="nav-link {% if request.resolver_match.url_name == 'catalog' %}active{% endif %}"
+               href="{{ catalog_url }}">
+                <i class="fas fa-book"></i>
+                Catalog
+            </a>
+        </li>
+
+        <!-- Section: OPERATIONS -->
+        <li class="nav-item">
+            <h6 class="sidebar-heading">OPERATIONS</h6>
+        </li>
+
+        <!-- Purchases -->
+        <li class="nav-item">
+            {% url 'purchase_list' as purchase_url %}
+            <a class="nav-link
+                {% if 'purchase_' in request.resolver_match.url_name %}
+                    active
+                {% endif %}"
+               href="{{ purchase_url }}">
+                <i class="fas fa-shopping-cart"></i>
+                Purchases
+            </a>
+        </li>
+
+        <!-- Sales -->
+        <li class="nav-item">
+            {% url 'sale_list' as sale_url %}
+            <a class="nav-link
+                {% if 'sale_' in request.resolver_match.url_name %}
+                    active
+                {% endif %}"
+               href="{{ sale_url }}">
+                <i class="fas fa-cash-register"></i>
+                Sales
+            </a>
+        </li>
+
+        <!-- Section: SETTINGS -->
+        <li class="nav-item">
+            <h6 class="sidebar-heading">SETTINGS</h6>
+        </li>
+
+        <!-- Price History -->
+        <li class="nav-item">
+            {% url 'price_history_list' as history_url %}
+            <a class="nav-link
+                {% if 'price_history' in request.resolver_match.url_name %}
+                    active
+                {% endif %}"
+               href="{{ history_url }}">
+                <i class="fas fa-chart-line"></i>
+                Price History
+            </a>
+        </li>
+
+         <!-- Sales Analysis -->
+        <li class="nav-item">
+            <a class="nav-link {% if module_name == 'sales_analysis' %}active{% endif %}" 
+                href="{% url 'sales_analysis_list' %}">
+                <i class="fas fa-chart-line"></i> Sales Analysis
+            </a>
+        </li>
+    </ul>
+
+    <!-- System information -->
+    <div class="mt-4 px-3">
+        <div class="system-info-card p-3">
+            <small class="d-block">
+                <i class="fas fa-info-circle me-1"></i> System v1.0.0
+            </small>
+            <small>
+                <i class="far fa-clock me-1"></i> {% now "H:i" %}
+            </small>
+        </div>
+    </div>
+</div>

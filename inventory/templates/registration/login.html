@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-80">
+    <div class="col-md-6 col-lg-4">
+        <div class="card card-form shadow-lg">
+            <div class="card-header bg-primary text-white text-center">
+                <h4 class="mb-0">
+                    <i class="fas fa-sign-in-alt me-2"></i>
+                    Login
+                </h4>
+            </div>
+            
+            <div class="card-body">
+                <form method="post" class="needs-validation" novalidate>
+                    {% csrf_token %}
+                    
+                    <!-- Logo or icon -->
+                    <div class="text-center mb-4">
+                        <i class="fas fa-warehouse fa-3x text-primary mb-3"></i>
+                        <h5 class="text-muted">Inventory Management System</h5>
+                    </div>
+                    
+                    <!-- Form fields -->
+                    <div class="form-group-standard mb-3">
+                        <label for="id_username" class="form-label">
+                            <i class="fas fa-user me-1"></i>
+                            Username
+                        </label>
+                        {{ form.username|add_class:"form-control"|attr:"required" }}
+                        <div class="invalid-feedback">
+                            Please enter your username.
+                        </div>
+                    </div>
+                    
+                    <div class="form-group-standard mb-4">
+                        <label for="id_password" class="form-label">
+                            <i class="fas fa-lock me-1"></i>
+                            Password
+                        </label>
+                        {{ form.password|add_class:"form-control"|attr:"required" }}
+                        <div class="invalid-feedback">
+                            Please enter your password.
+                        </div>
+                    </div>
+                    
+                    <!-- Buttons -->
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary-standard">
+                            <i class="fas fa-sign-in-alt me-1"></i>
+                            Sign In
+                        </button>
+                        
+                        <a href="{% url 'register' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-user-plus me-1"></i>
+                            Create New Account
+                        </a>
+                    </div>
+                    
+                    <!-- Additional links -->
+                    <div class="text-center mt-4">
+                        <small class="text-muted">
+                            Having trouble signing in?
+                            <a href="#" class="text-decoration-none">Contact Support</a>
+                        </small>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card-footer text-center bg-light">
+                <small class="text-muted">
+                    &copy; {% now "Y" %} Inventory Management System v1.0.0
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.min-vh-80 {
+    min-height: 80vh;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,301 @@
+{% extends 'base.html' %}
+
+{% block module_name %}purchases{% endblock %}
+{% block title %}Purchase List{% endblock %}
+
+{% block content %}
+<!-- Page header -->
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <h1><i class="fas fa-shopping-cart"></i> Purchases</h1>
+        <a href="{% url 'purchase_create' %}" class="btn btn-primary-standard">
+            <i class="fas fa-plus"></i> New Purchase
+        </a>
+    </div>
+</div>
+
+<!-- Search bar -->
+<div class="card card-form mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-10">
+                <div class="search-container">
+                    <input type="text" 
+                           class="form-control search-input" 
+                           name="search" 
+                           placeholder="Search by invoice, supplier or product..." 
+                           value="{{ search_query }}"
+                           data-table="purchaseTable">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary-standard w-100">
+                    <i class="fas fa-search"></i> Search
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- List card -->
+<div class="card card-list">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-list me-1"></i>
+            Purchase History
+            <span class="badge badge-standard bg-primary ms-2">{{ purchases.paginator.count }}</span>
+        </h5>
+    </div>
+    
+    <div class="card-body">
+        <!-- Display messages -->
+        {% if messages %}
+        <div class="mb-3">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Delete confirmation modal -->
+        {% if action == 'delete' and purchase_to_delete %}
+        <div class="modal fade show" style="display: block; background-color: rgba(0,0,0,0.5);">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title text-danger">
+                            <i class="fas fa-exclamation-triangle"></i> Confirm Deletion
+                        </h5>
+                    </div>
+                    <div class="modal-body text-center">
+                        <p>Are you sure you want to delete this purchase?</p>
+                        <p class="lead"><strong>Invoice: {{ purchase_to_delete.invoice_number }}</strong></p>
+                        
+                        <div class="alert alert-info text-start">
+                            <strong>Purchase details:</strong><br>
+                            <small>
+                                Supplier: {{ purchase_to_delete.supplier_id.company }}<br>
+                                Product: {{ purchase_to_delete.product_id.name }}<br>
+                                Quantity: {{ purchase_to_delete.quantity }}<br>
+                                Total Cost: ${{ purchase_to_delete.total_cost|floatformat:2 }}<br>
+                                Sale Price: ${{ purchase_to_delete.price|floatformat:2 }}<br>
+                                Date: {{ purchase_to_delete.date|date:"d/m/Y" }}
+                            </small>
+                        </div>
+                        
+                        <p class="text-danger">
+                            <i class="fas fa-exclamation-circle"></i>
+                            This action cannot be undone.
+                        </p>
+                    </div>
+                    <div class="modal-footer">
+                        <form method="post" action="?action=delete&pk={{ purchase_to_delete.pk }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="purchase_id" value="{{ purchase_to_delete.pk }}">
+                            <input type="hidden" name="delete" value="true">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-trash"></i> Yes, delete
+                            </button>
+                        </form>
+                        <a href="?{% if search_query %}search={{ search_query }}{% endif %}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if purchases %}
+        <div class="table-responsive">
+            <table class="table table-standard" id="purchaseTable">
+                <thead>
+                    <tr>
+                        <th>Invoice</th>
+                        <th>Date</th>
+                        <th>Supplier</th>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Total Cost</th>
+                        <th>Sale Price</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for purchase in purchases %}
+                    <tr>
+                        <td>
+                            <span class="badge badge-standard bg-info">
+                                {{ purchase.invoice_number }}
+                            </span>
+                        </td>
+                        <td>
+                            <small>{{ purchase.date|date:"d/m/Y" }}</small>
+                        </td>
+                        <td>
+                            {{ purchase.supplier_id.company }}
+                            {% if purchase.supplier_id.contact %}
+                            <br><small class="text-muted">{{ purchase.supplier_id.contact }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ purchase.product_id.name }}
+                            {% if purchase.product_id.brand %}
+                            <br><small class="text-muted">{{ purchase.product_id.brand }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge badge-standard bg-primary">
+                                {{ purchase.quantity }}
+                            </span>
+                        </td>
+                        <td class="text-danger fw-bold">
+                            ${{ purchase.total_cost|floatformat:2 }}
+                        </td>
+                        <td class="text-success fw-bold">
+                            ${{ purchase.price|floatformat:2 }}
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'purchase_edit' purchase.pk %}" 
+                                   class="btn btn-outline-primary btn-action"
+                                   data-bs-toggle="tooltip" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="?action=delete&pk={{ purchase.pk }}{% if search_query %}&search={{ search_query }}{% endif %}" 
+                                   class="btn btn-outline-danger btn-action"
+                                   data-bs-toggle="tooltip" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Container -->
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <!-- Rows per page selector -->
+            <div class="d-flex align-items-center">
+                <form method="get" class="d-flex align-items-center mb-0">
+                    <label class="me-2 mb-0">Show:</label>
+                    <select name="rows" class="form-select form-select-sm w-auto me-2" onchange="this.form.submit()">
+                        {% for option in row_options %}
+                            <option value="{{ option }}" {% if rows_per_page == option %}selected{% endif %}>{{ option }}</option>
+                        {% endfor %}
+                    </select>
+                    <span class="me-3">records</span>
+                    {% if search_query %}
+                        <input type="hidden" name="search" value="{{ search_query }}">
+                    {% endif %}
+                    {% if purchases.number %}
+                        <input type="hidden" name="page" value="{{ purchases.number }}">
+                    {% endif %}
+                </form>
+            </div>
+
+            <!-- Pagination -->
+            <nav aria-label="Pagination">
+                <ul class="pagination justify-content-center mb-0">
+                    <!-- Previous Button -->
+                    {% if purchases.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ purchases.previous_page_number }}&rows={{ rows_per_page }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            &laquo; Previous
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">&laquo; Previous</span>
+                    </li>
+                    {% endif %}
+
+                    <!-- Page numbers -->
+                    {% for i in purchases.paginator.page_range %}
+                        {% if purchases.number == i %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ i }}</span>
+                            </li>
+                        {% elif i >= purchases.number|add:-2 and i <= purchases.number|add:2 %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?page={{ i }}&rows={{ rows_per_page }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                                    {{ i }}
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    <!-- Next Button -->
+                    {% if purchases.has_next %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ purchases.next_page_number }}&rows={{ rows_per_page }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            Next &raquo;
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">Next &raquo;</span>
+                    </li>
+                    {% endif %}
+                </ul>
+                <p class="text-center text-muted mt-2 mb-0">
+                    Page {{ purchases.number }} of {{ purchases.paginator.num_pages }}
+                </p>
+            </nav>
+        </div>
+
+        {% else %}
+        <div class="empty-state text-center py-5">
+            <div class="empty-state-icon mb-3">
+                <i class="fas fa-shopping-cart fa-3x text-muted"></i>
+            </div>
+            <h3 class="empty-state-title">No purchases registered</h3>
+            <p class="empty-state-message text-muted mb-4">
+                {% if search_query %}
+                    No results found for "{{ search_query }}"
+                {% else %}
+                    Register your purchases to keep track of inventory.
+                {% endif %}
+            </p>
+            <a href="{% url 'purchase_create' %}" class="btn btn-primary-standard">
+                <i class="fas fa-plus"></i> Register First Purchase
+            </a>
+            {% if search_query %}
+                <a href="?" class="btn btn-outline-secondary ms-2">
+                    <i class="fas fa-times"></i> Clear search
+                </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    // Close delete modal when clicking outside
+    {% if action == 'delete' and purchase_to_delete %}
+    $(document).on('click', function(e) {
+        if ($(e.target).hasClass('modal')) {
+            window.location.href = '?{% if search_query %}search={{ search_query }}{% endif %}';
+        }
+    });
+    {% endif %}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block module_name %}sales_analysis{% endblock %}
+{% block title %}Recalculate Sales Analysis{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-sync-alt"></i> Recalculate Historical Analysis</h1>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Confirm Recalculation</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Warning:</strong> This action will recalculate the analysis for all dates with registered sales.
+                </div>
+                
+                <p>All unique dates with sales will be processed to:</p>
+                <ul>
+                    <li>Calculate total sales per day</li>
+                    <li>Calculate average profit (20% of total)</li>
+                    <li>Calculate recommended savings (30% of profit)</li>
+                </ul>
+                
+                <p class="mb-4">This process may take a few moments depending on the number of registered sales.</p>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'sales_analysis_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-warning">
+                            <i class="fas fa-sync-alt"></i> Yes, Recalculate All
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

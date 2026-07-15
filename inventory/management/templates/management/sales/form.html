@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block module_name %}sales{% endblock %}
+{% block title %}{% if sale %}Edit Sale{% else %}New Sale{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <h1>
+        <i class="fas {% if sale %}fa-edit{% else %}fa-plus-circle{% endif %}"></i>
+        {% if sale %}Edit Sale{% else %}New Sale{% endif %}
+    </h1>
+    <a href="{% url 'sale_list' %}" class="btn btn-secondary-standard">
+        <i class="fas fa-arrow-left"></i> Back to Sales
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card card-form">
+            <div class="card-body">
+                <form method="post" id="saleForm" class="needs-validation" novalidate>
+                    {% csrf_token %}
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Product <span class="text-danger">*</span></label>
+                            {{ form.product_id|add_class:"form-select"|attr:"required" }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Client</label>
+                            {{ form.client_id|add_class:"form-select" }}
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Unit Price <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                {{ form.price|add_class:"form-control"|attr:"step:0.01"|attr:"required" }}
+                            </div>
+                            <div class="form-text">Price per unit</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Quantity <span class="text-danger">*</span></label>
+                            {{ form.quantity|add_class:"form-control"|attr:"min:1"|attr:"required" }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Total</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="text" class="form-control bg-light" id="totalSale" 
+                                       value="{% if sale %}{{ sale.total|floatformat:2 }}{% else %}0.00{% endif %}" readonly>
+                            </div>
+                            <div class="form-text">Calculated automatically</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Recommended Price</label>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text">$</span>
+                            <input type="text" class="form-control" id="recommendedPrice" readonly>
+                        </div>
+                        <button type="button" id="useRecommended" class="btn btn-outline-primary btn-sm">
+                            Use Recommended Price
+                        </button>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-standard">
+                        <i class="fas fa-save"></i> 
+                        {% if sale %}Update Sale{% else %}Save Sale{% endif %}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Side panel for latest sales -->
+    <div class="col-lg-4">
+        <div class="card card-list">
+            <div class="card-header"><h5>Latest Sales</h5></div>
+            <div class="card-body">
+                {% for sale in latest_sales %}
+                <div class="d-flex justify-content-between mb-2">
+                    <span>{{ sale.product_id.name }}</span>
+                    <span>${{ sale.total|floatformat:2 }} ({{ sale.quantity }})</span>
+                </div>
+                {% empty %}
+                <small>No recent sales</small>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Price dictionary
+    const recommendedPrices = {{ recommended_prices|safe }};
+
+    const productSelect = document.getElementById('id_product_id');
+    const priceInput = document.getElementById('id_price');
+    const quantityInput = document.getElementById('id_quantity');
+    const totalInput = document.getElementById('totalSale');
+    const recommendedPriceInput = document.getElementById('recommendedPrice');
+    const useRecommendedBtn = document.getElementById('useRecommended');
+
+    function updateRecommendedPrice() {
+        const productId = productSelect.value;
+        if (productId in recommendedPrices) {
+            const recommended = parseFloat(recommendedPrices[productId]) || 0;
+            recommendedPriceInput.value = recommended.toFixed(2);
+        } else {
+            recommendedPriceInput.value = '0.00';
+        }
+    }
+
+    function calculateTotal() {
+        const price = parseFloat(priceInput.value) || 0;
+        const quantity = parseInt(quantityInput.value) || 0;
+        const total = price * quantity;
+        totalInput.value = total.toFixed(2);
+    }
+
+    function useRecommendedPrice() {
+        const recommended = parseFloat(recommendedPriceInput.value) || 0;
+        priceInput.value = recommended.toFixed(2);
+        calculateTotal();
+    }
+
+    // Event listeners
+    productSelect.addEventListener('change', updateRecommendedPrice);
+    priceInput.addEventListener('input', calculateTotal);
+    quantityInput.addEventListener('input', calculateTotal);
+    useRecommendedBtn.addEventListener('click', useRecommendedPrice);
+
+    // Initialize
+    updateRecommendedPrice();
+    calculateTotal();
+});
+</script>
+{% endblock %}

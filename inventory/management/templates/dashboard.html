@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+
+{% block module_name %}dashboard{% endblock %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Page header -->
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <h1><i class="fas fa-tachometer-alt"></i> Dashboard</h1>
+        <div class="btn-group">
+            <a href="{% url 'purchase_create' %}" class="btn btn-outline-primary">
+                <i class="fas fa-plus"></i> New Purchase
+            </a>
+            <a href="{% url 'sale_create' %}" class="btn btn-outline-success">
+                <i class="fas fa-plus"></i> New Sale
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card card-stat bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">Total Products</h6>
+                        <h3 class="mb-0">{{ total_products }}</h3>
+                    </div>
+                    <i class="fas fa-box fa-2x opacity-75"></i>
+                </div>
+                <small class="opacity-75">In the catalog</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card card-stat bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">Total Clients</h6>
+                        <h3 class="mb-0">{{ total_clients }}</h3>
+                    </div>
+                    <i class="fas fa-users fa-2x opacity-75"></i>
+                </div>
+                <small class="opacity-75">Registered clients</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card card-stat bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">Total Suppliers</h6>
+                        <h3 class="mb-0">{{ total_suppliers }}</h3>
+                    </div>
+                    <i class="fas fa-truck fa-2x opacity-75"></i>
+                </div>
+                <small class="opacity-75">Active suppliers</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card card-stat bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">Monthly Sales</h6>
+                        <h3 class="mb-0">${{ monthly_sales|floatformat:2 }}</h3>
+                    </div>
+                    <i class="fas fa-chart-line fa-2x opacity-75"></i>
+                </div>
+                <small class="opacity-75">Current month revenue</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main content -->
+<div class="row">
+    <!-- Best Selling Products -->
+    <div class="col-md-6 mb-4">
+        <div class="card card-list h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-fire text-danger me-1"></i>
+                    Best Selling Products
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if top_products %}
+                <div class="table-responsive">
+                    <table class="table table-standard">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Quantity Sold</th>
+                                <th>Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in top_products %}
+                            <tr>
+                                <td>{{ product.product_id__name }}</td>
+                                <td>
+                                    <span class="badge badge-standard bg-primary">
+                                        {{ product.total_sold }}
+                                    </span>
+                                </td>
+                                <td class="text-success fw-bold">
+                                    ${{ product.total_revenue|floatformat:2 }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state py-3">
+                    <div class="empty-state-icon">
+                        <i class="fas fa-chart-bar"></i>
+                    </div>
+                    <h6 class="empty-state-title">No sales data</h6>
+                    <p class="empty-state-message">
+                        There are no products sold to display.
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Monthly Purchases Summary -->
+    <div class="col-md-6 mb-4">
+        <div class="card card-list h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-shopping-cart text-primary me-1"></i>
+                    Monthly Purchases Summary
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h3 class="text-primary">${{ monthly_purchases|floatformat:2 }}</h3>
+                        <p class="text-muted">Total Purchases</p>
+                    </div>
+                    <div class="col-6">
+                        <h3 class="text-success">{{ monthly_purchases.quantity|default:0 }}</h3>
+                        <p class="text-muted">Units Purchased</p>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <h6 class="fw-bold mb-3">
+                        <i class="fas fa-calendar-alt me-1"></i>
+                        Latest Purchases
+                    </h6>
+                    <div class="list-group list-group-flush">
+                        {% for purchase in latest_purchases|slice:":3" %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <small>{{ purchase.product_id.name|truncatechars:20 }}</small>
+                                <small class="text-danger fw-bold">
+                                    ${{ purchase.total_cost|floatformat:2 }}
+                                </small>
+                            </div>
+                            <small class="text-muted">
+                                {{ purchase.date|date:"d/m/Y" }}
+                            </small>
+                        </div>
+                        {% empty %}
+                        <div class="list-group-item text-muted">
+                            <small>No recent purchases</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card card-form mt-4">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-bolt text-warning me-1"></i>
+            Quick Actions
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 mb-2">
+                <a href="{% url 'purchase_create' %}" class="btn btn-primary-standard w-100">
+                    <i class="fas fa-plus-circle"></i> New Purchase
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{% url 'sale_create' %}" class="btn btn-success-standard w-100">
+                    <i class="fas fa-plus-circle"></i> New Sale
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{% url 'catalog' %}" class="btn btn-warning-standard w-100">
+                    <i class="fas fa-book"></i> Manage Catalog
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{% url 'inventory_list' %}" class="btn btn-info-standard w-100">
+                    <i class="fas fa-boxes"></i> View Inventory
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.btn-success-standard {
+    background-color: var(--color-success);
+    border-color: var(--color-success);
+    color: white;
+}
+
+.btn-warning-standard {
+    background-color: var(--color-warning);
+    border-color: var(--color-warning);
+    color: var(--color-dark);
+}
+
+.btn-info-standard {
+    background-color: var(--color-info);
+    border-color: var(--color-info);
+    color: white;
+}
+</style>
+{% endblock %}

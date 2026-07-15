@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block module_name %}purchases{% endblock %}
+{% block title %}{% if form.instance.pk %}Edit{% else %}New{% endif %} Purchase{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h1>
+            <i class="fas fa-shopping-cart"></i>
+            {% if form.instance.pk %}Edit{% else %}New{% endif %} Purchase
+        </h1>
+        <a href="{% url 'purchase_list' %}" class="btn btn-secondary-standard">
+            <i class="fas fa-arrow-left"></i> Back to Purchases
+        </a>
+    </div>
+</div>
+
+<div class="card card-form">
+    <div class="card-body">
+        <form method="post" class="needs-validation" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {% for error in form.non_field_errors %}
+                    {{ error }}
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label>Invoice Number</label>
+                    {{ form.invoice_number|add_class:"form-control"|attr:"required" }}
+                    <div class="invalid-feedback">Please enter the invoice number.</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label>Date</label>
+                    {{ form.date|add_class:"form-control"|attr:"type:date"|attr:"required" }}
+                    <div class="invalid-feedback">Please select a date.</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label>Supplier</label>
+                    {{ form.supplier_id|add_class:"form-select"|attr:"required" }}
+                    <div class="invalid-feedback">Please select a supplier.</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label>Product</label>
+                    {{ form.product_id|add_class:"form-select"|attr:"required" }}
+                    <div class="invalid-feedback">Please select a product.</div>
+                </div>
+
+                <div class="col-md-4">
+                    <label>Quantity</label>
+                    {{ form.quantity|add_class:"form-control"|attr:"type:number"|attr:"min:1"|attr:"required" }}
+                    <div class="invalid-feedback">Quantity must be greater than 0.</div>
+                </div>
+
+                <div class="col-md-4">
+                    <label>Total Cost</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        {{ form.total_cost|add_class:"form-control"|attr:"step:0.01"|attr:"required" }}
+                    </div>
+                    <div class="invalid-feedback">Please enter the total cost.</div>
+                </div>
+
+                <div class="col-md-4">
+                    <label>Profit %</label>
+                    {{ form.profit_percentage|add_class:"form-control"|attr:"type:number"|attr:"step:0.01" }}
+                </div>
+
+                <div class="col-md-3">
+                    <label>Unit Cost</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        {{ form.unit_cost|add_class:"form-control" }}
+                    </div>
+                    <small class="text-muted">Calculated automatically</small>
+                </div>
+
+                <div class="col-md-3">
+                    <label>Sale Price</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        {{ form.price|add_class:"form-control" }}
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <label>Unit Profit</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        {{ form.unit_profit|add_class:"form-control" }}
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <label>Total Profit</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        {{ form.total_profit|add_class:"form-control" }}
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="d-flex justify-content-between">
+                <button type="submit" class="btn btn-primary-standard">
+                    <i class="fas fa-save"></i> {% if form.instance.pk %}Update{% else %}Save{% endif %} Purchase
+                </button>
+                <a href="{% url 'purchase_list' %}" class="btn btn-secondary-standard">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const quantity = document.getElementById("id_quantity");
+    const totalCost = document.getElementById("id_total_cost");
+    const profitPercentage = document.getElementById("id_profit_percentage");
+    const unitCost = document.getElementById("id_unit_cost");
+    const unitProfit = document.getElementById("id_unit_profit");
+    const totalProfit = document.getElementById("id_total_profit");
+    const price = document.getElementById("id_price");
+
+    function calculate() {
+        let qty = parseFloat(quantity.value) || 0;
+        let cost = parseFloat(totalCost.value) || 0;
+        let percentage = parseFloat(profitPercentage.value) || 0;
+
+        let unit = qty > 0 ? cost / qty : 0;
+        let unitProf = unit * (percentage / 100);
+        let totalProf = unitProf * qty;
+        let salePrice = unit + unitProf;
+
+        unitCost.value = unit.toFixed(2);
+        unitProfit.value = unitProf.toFixed(2);
+        totalProfit.value = totalProf.toFixed(2);
+        price.value = salePrice.toFixed(2);
+    }
+
+    quantity.addEventListener('input', calculate);
+    totalCost.addEventListener('input', calculate);
+    profitPercentage.addEventListener('input', calculate);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+
+{% block module_name %}price_history{% endblock %}
+{% block title %}Price History{% endblock %}
+
+{% block content %}
+<!-- Page header -->
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <h1><i class="fas fa-chart-line"></i> Price History</h1>
+    </div>
+</div>
+
+<!-- Search bar -->
+<div class="card card-form mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-10">
+                <input type="text" class="form-control search-input" 
+                       name="search" 
+                       placeholder="Search by product..." 
+                       value="{{ search_query }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary-standard w-100">
+                    <i class="fas fa-search"></i> Search
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- History table -->
+<div class="card card-list">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-list me-1"></i> Price Records
+            <span class="badge badge-standard bg-primary ms-2">{{ price_history.paginator.count }}</span>
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if price_history %}
+        <div class="table-responsive">
+            <table class="table table-standard">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Suggested Price</th>
+                        <th>Registration Date</th>
+                        <th>Last Update</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in price_history %}
+                    <tr>
+                        <td>
+                            <strong>{{ item.product_id.name }}</strong>
+                            {% if item.product_id.brand %}
+                                <br><small class="text-muted">{{ item.product_id.brand }}</small>
+                            {% endif %}
+                        </td>
+                        <td class="fw-bold text-primary">
+                            ${{ item.suggested_price|floatformat:2 }}
+                        </td>
+                        <td>
+                            <small>{{ item.date|date:"d/m/Y H:i" }}</small>
+                        </td>
+                        <td>
+                            {% if item.update_date %}
+                                <small class="text-muted">{{ item.update_date|timesince }} ago</small>
+                            {% else %}
+                                <span class="badge badge-standard bg-secondary">Not updated</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <button class="btn btn-outline-info btn-action" data-bs-toggle="tooltip" title="View details">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Container -->
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <!-- Rows per page selector -->
+            <div class="d-flex align-items-center">
+                <form method="get" class="d-flex align-items-center mb-0">
+                    <label class="me-2 mb-0">Show:</label>
+                    <select name="rows" class="form-select form-select-sm w-auto me-2" onchange="this.form.submit()">
+                        {% for option in row_options %}
+                            <option value="{{ option }}" {% if rows_per_page == option %}selected{% endif %}>{{ option }}</option>
+                        {% endfor %}
+                    </select>
+                    <span class="me-3">records</span>
+                    {% if search_query %}
+                        <input type="hidden" name="search" value="{{ search_query }}">
+                    {% endif %}
+                    {% if price_history.number %}
+                        <input type="hidden" name="page" value="{{ price_history.number }}">
+                    {% endif %}
+                </form>
+            </div>
+
+            <!-- Pagination -->
+            <nav aria-label="Pagination">
+                <ul class="pagination justify-content-center mb-0">
+                    <!-- Previous Button -->
+                    {% if price_history.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ price_history.previous_page_number }}&rows={{ rows_per_page }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            &laquo; Previous
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">&laquo; Previous</span>
+                    </li>
+                    {% endif %}
+
+                    <!-- Page numbers -->
+                    {% for i in price_history.paginator.page_range %}
+                        {% if price_history.number == i %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ i }}</span>
+                            </li>
+                        {% elif i >= price_history.number|add:-2 and i <= price_history.number|add:2 %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?page={{ i }}&rows={{ rows_per_page }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                                    {{ i }}
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    <!-- Next Button -->
+                    {% if price_history.has_next %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ price_history.next_page_number }}&rows={{ rows_per_page }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            Next &raquo;
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">Next &raquo;</span>
+                    </li>
+                    {% endif %}
+                </ul>
+                <p class="text-center text-muted mt-2 mb-0">
+                    Page {{ price_history.number }} of {{ price_history.paginator.num_pages }}
+                </p>
+            </nav>
+        </div>
+
+        {% else %}
+        <div class="empty-state text-center py-4">
+            <div class="empty-state-icon mb-3">
+                <i class="fas fa-history fa-2x text-muted"></i>
+            </div>
+            <h3 class="empty-state-title">No price history available</h3>
+            <p class="empty-state-message">
+                {% if search_query %}
+                    No results found for "{{ search_query }}"
+                {% else %}
+                    Register purchases to generate price history.
+                {% endif %}
+            </p>
+            {% if search_query %}
+                <a href="?" class="btn btn-outline-secondary">
+                    <i class="fas fa-times"></i> Clear search
+                </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Initialize Bootstrap tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

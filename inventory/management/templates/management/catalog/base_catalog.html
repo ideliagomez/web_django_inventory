@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block module_name %}catalog{% endblock %}
+{% block title %}System Catalog{% endblock %}
+
+{% block content %}
+<!-- Page header -->
+<div class="page-header mb-4">
+    <h1><i class="fas fa-book"></i> System Catalog</h1>
+</div>
+
+<!-- Section navigation -->
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card card-hover h-100">
+            <div class="card-body text-center py-5">
+                <div class="mb-4">
+                    <i class="fas fa-users fa-4x text-primary"></i>
+                </div>
+                <h3 class="card-title">Clients</h3>
+                <a href="{% url 'clients_view' %}" class="btn btn-primary btn-lg w-100">
+                    <i class="fas fa-list"></i> Manage Clients
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card card-hover h-100">
+            <div class="card-body text-center py-5">
+                <div class="mb-4">
+                    <i class="fas fa-box fa-4x text-success"></i>
+                </div>
+                <h3 class="card-title">Products</h3>
+                <a href="{% url 'products_view' %}" class="btn btn-success btn-lg w-100">
+                    <i class="fas fa-list"></i> Manage Products
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card card-hover h-100">
+            <div class="card-body text-center py-5">
+                <div class="mb-4">
+                    <i class="fas fa-truck fa-4x text-warning"></i>
+                </div>
+                <h3 class="card-title">Suppliers</h3>
+                <a href="{% url 'suppliers_view' %}" class="btn btn-warning btn-lg w-100">
+                    <i class="fas fa-list"></i> Manage Suppliers
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick actions -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-bolt"></i> Quick Actions</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <a href="{% url 'clients_view' %}?action=create" class="btn btn-outline-primary w-100 mb-2">
+                    <i class="fas fa-user-plus"></i> New Client
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="{% url 'products_view' %}?action=create" class="btn btn-outline-success w-100 mb-2">
+                    <i class="fas fa-box"></i> New Product
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="{% url 'suppliers_view' %}?action=create" class="btn btn-outline-warning w-100 mb-2">
+                    <i class="fas fa-truck"></i> New Supplier
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

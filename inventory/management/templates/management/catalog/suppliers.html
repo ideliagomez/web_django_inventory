@@ -1,0 +1,360 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load widget_tweaks %}
+
+{% block content %}
+<div class="row">
+    <!-- Left column: Create/Edit form -->
+    <div class="col-md-4">
+        <div class="card card-form mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas {% if action == 'edit' %}fa-edit{% else %}fa-truck{% endif %}"></i>
+                    {% if action == 'edit' and supplier_editing %}
+                        Edit Supplier: {{ supplier_editing.company }}
+                    {% else %}
+                        New Supplier
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post" action="" class="needs-validation" novalidate>
+                    {% csrf_token %}
+                    
+                    <!-- Hidden field to identify supplier in edit mode -->
+                    {% if action == 'edit' and supplier_editing %}
+                        <input type="hidden" name="supplier_id" value="{{ supplier_editing.pk }}">
+                    {% endif %}
+                    
+                    <!-- Hidden fields to maintain search parameters -->
+                    {% if search_query %}
+                        <input type="hidden" name="search" value="{{ search_query }}">
+                    {% endif %}
+                    
+                    <div class="form-group-standard">
+                        <label class="form-label">Company *</label>
+                        {{ supplier_form.company|add_class:"form-control"|attr:"required" }}
+                        <div class="invalid-feedback">Please enter the company name.</div>
+                    </div>
+                    
+                    <div class="form-group-standard">
+                        <label class="form-label">Phone</label>
+                        {{ supplier_form.phone|add_class:"form-control" }}
+                        <div class="form-text">Contact phone number</div>
+                    </div>
+                    
+                    <div class="form-group-standard">
+                        <label class="form-label">Products</label>
+                        {{ supplier_form.products|add_class:"form-control" }}
+                        <div class="form-text">Products they supply</div>
+                    </div>
+                    
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-primary-standard flex-grow-1">
+                            <i class="fas fa-save"></i> 
+                            {% if action == 'edit' %}Update{% else %}Save{% endif %} Supplier
+                        </button>
+                        
+                        {% if action == 'edit' or action == 'create' %}
+                        <a href="?action=list{% if search_query %}&search={{ search_query }}{% endif %}" class="btn btn-secondary-standard">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right column: Supplier list -->
+    <div class="col-md-8">
+        <div class="card card-list">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-truck-loading me-1"></i>
+                        Supplier List
+                        <span class="badge badge-standard bg-primary ms-2">
+                            {% if suppliers.paginator %}
+                                {{ suppliers.paginator.count }}
+                            {% else %}
+                                0
+                            {% endif %}
+                        </span>
+                    </h5>
+                    <div class="d-flex">
+                        <a href="{% url 'catalog' %}" class="btn btn-outline-secondary me-2">
+                            <i class="fas fa-arrow-left"></i> Catalog
+                        </a>
+                        <form method="get" class="d-flex">
+                            <input type="hidden" name="action" value="list">
+                            <input type="text" class="form-control search-input" 
+                                   name="search"
+                                   placeholder="Search supplier..." 
+                                   value="{{ search_query }}">
+                            <button type="submit" class="btn btn-outline-primary ms-2">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-body">
+                <!-- Display messages -->
+                {% if messages %}
+                <div class="mb-3">
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <!-- Delete confirmation modal -->
+                {% if action == 'delete' and supplier_to_delete %}
+                <div class="modal fade show" style="display: block; background-color: rgba(0,0,0,0.5);">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title text-danger">
+                                    <i class="fas fa-exclamation-triangle"></i> Confirm Deletion
+                                </h5>
+                            </div>
+                            <div class="modal-body text-center">
+                                <p>Are you sure you want to delete this supplier?</p>
+                                <p class="lead"><strong>{{ supplier_to_delete.company }}</strong></p>
+                                
+                                {% if has_purchases %}
+                                <div class="alert alert-danger">
+                                    <i class="fas fa-ban"></i>
+                                    <strong>WARNING!</strong><br>
+                                    This supplier has associated purchases in the system.<br>
+                                    <small>You must first delete or modify the related purchases.</small>
+                                </div>
+                                {% endif %}
+                                
+                                {% if supplier_to_delete.phone %}
+                                <p>Phone: {{ supplier_to_delete.phone }}</p>
+                                {% endif %}
+                                <p class="text-danger">
+                                    <i class="fas fa-exclamation-circle"></i>
+                                    This action cannot be undone.
+                                </p>
+                            </div>
+                            <div class="modal-footer">
+                                <form method="post" action="?action=delete&pk={{ supplier_to_delete.pk }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="supplier_id" value="{{ supplier_to_delete.pk }}">
+                                    <input type="hidden" name="delete" value="true">
+                                    <button type="submit" class="btn btn-danger" {% if has_purchases %}disabled{% endif %}>
+                                        <i class="fas fa-trash"></i> 
+                                        {% if has_purchases %}Cannot delete{% else %}Yes, delete{% endif %}
+                                    </button>
+                                </form>
+                                <a href="?action=list{% if search_query %}&search={{ search_query }}{% endif %}" class="btn btn-secondary">
+                                    <i class="fas fa-times"></i> Cancel
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Supplier list -->
+                {% if suppliers and suppliers|length > 0 %}
+                <div class="table-responsive">
+                    <table class="table table-standard">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Company</th>
+                                <th>Phone</th>
+                                <th>Products</th>
+                                <th>Registration Date</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for supplier in suppliers %}
+                            <tr>
+                                <td>
+                                    <span class="badge badge-standard bg-secondary">
+                                        #{{ supplier.id_supplier }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <strong>{{ supplier.company }}</strong>
+                                </td>
+                                <td>
+                                    {% if supplier.phone %}
+                                    <a href="tel:{{ supplier.phone }}" class="text-decoration-none">
+                                        <i class="fas fa-phone me-1"></i>{{ supplier.phone }}
+                                    </a>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <small>{{ supplier.products|default:"-"|truncatechars:30 }}</small>
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        {{ supplier.creation_date|date:"d/m/Y" }}
+                                    </small>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="?action=edit&pk={{ supplier.pk }}{% if search_query %}&search={{ search_query }}{% endif %}" 
+                                           class="btn btn-outline-primary btn-action"
+                                           data-bs-toggle="tooltip" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="?action=delete&pk={{ supplier.pk }}{% if search_query %}&search={{ search_query }}{% endif %}" 
+                                           class="btn btn-outline-danger btn-action"
+                                           data-bs-toggle="tooltip" title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="d-flex justify-content-between align-items-center mt-4">
+                    <div class="d-flex align-items-center">
+                        <form method="get" class="d-flex align-items-center mb-0">
+                            <input type="hidden" name="action" value="list">
+                            {% if search_query %}
+                                <input type="hidden" name="search" value="{{ search_query }}">
+                            {% endif %}
+                            <label class="me-2 mb-0">Show:</label>
+                            <select name="rows" class="form-select form-select-sm w-auto me-2" onchange="this.form.submit()">
+                                {% for option in row_options %}
+                                    <option value="{{ option }}" {% if rows_per_page == option %}selected{% endif %}>{{ option }}</option>
+                                {% endfor %}
+                            </select>
+                            <span class="me-3">records</span>
+                        </form>
+                    </div>
+
+                    <nav aria-label="Pagination">
+                        <ul class="pagination justify-content-center mb-0">
+                            {% if suppliers.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?action=list&page={{ suppliers.previous_page_number }}&rows={{ rows_per_page }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                                    &laquo; Previous
+                                </a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled"><span class="page-link">&laquo; Previous</span></li>
+                            {% endif %}
+
+                            {% for i in suppliers.paginator.page_range %}
+                                {% if suppliers.number == i %}
+                                    <li class="page-item active"><span class="page-link">{{ i }}</span></li>
+                                {% elif i >= suppliers.number|add:-2 and i <= suppliers.number|add:2 %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?action=list&page={{ i }}&rows={{ rows_per_page }}{% if search_query %}&search={{ search_query }}{% endif %}">{{ i }}</a>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+
+                            {% if suppliers.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?action=list&page={{ suppliers.next_page_number }}&rows={{ rows_per_page }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                                    Next &raquo;
+                                </a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled"><span class="page-link">Next &raquo;</span></li>
+                            {% endif %}
+                        </ul>
+                        <p class="text-center text-muted mt-2 mb-0">
+                            Page {{ suppliers.number }} of {{ suppliers.paginator.num_pages }}
+                        </p>
+                    </nav>
+                </div>
+
+                {% else %}
+                <!-- Empty state -->
+                <div class="empty-state text-center py-5">
+                    <div class="empty-state-icon mb-3">
+                        <i class="fas fa-truck fa-3x text-muted"></i>
+                    </div>
+                    <h3 class="empty-state-title">No suppliers registered</h3>
+                    <p class="empty-state-message text-muted mb-4">
+                        {% if search_query %}
+                            No results found for "{{ search_query }}"
+                        {% else %}
+                            Register suppliers to manage your purchases.
+                        {% endif %}
+                    </p>
+                    <a href="?action=create" class="btn btn-primary-standard">
+                        <i class="fas fa-truck"></i> Create Supplier
+                    </a>
+                    {% if search_query %}
+                        <a href="?action=list" class="btn btn-outline-secondary ms-2">
+                            <i class="fas fa-times"></i> Clear search
+                        </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    // Close delete modal when clicking outside
+    {% if action == 'delete' and supplier_to_delete %}
+    $(document).on('click', function(e) {
+        if ($(e.target).hasClass('modal')) {
+            window.location.href = '?action=list{% if search_query %}&search={{ search_query }}{% endif %}';
+        }
+    });
+    {% endif %}
+    
+    // Form validation
+    $('.needs-validation').on('submit', function(e) {
+        if (!this.checkValidity()) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        $(this).addClass('was-validated');
+    });
+    
+    // Clear form when canceled
+    $('.btn-secondary-standard').on('click', function() {
+        $('.needs-validation').removeClass('was-validated');
+        $('.form-control').removeClass('is-invalid');
+    });
+    
+    // Auto-focus first field when creating/editing
+    {% if action == 'create' or action == 'edit' %}
+        setTimeout(function() {
+            $('input[name="company"]').focus();
+        }, 100);
+    {% endif %}
+    
+    // Prevent double form submission
+    $('form').on('submit', function() {
+        var submitBtn = $(this).find('button[type="submit"]');
+        submitBtn.prop('disabled', true);
+        submitBtn.html('<i class="fas fa-spinner fa-spin"></i> Processing...');
+    });
+});
+</script>
+{% endblock %}

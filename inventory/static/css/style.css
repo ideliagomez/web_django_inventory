@@ -1,0 +1,455 @@
+/* style.css */
+:root {
+    /* Main colors */
+    --color-primary: #2563eb;
+    --color-primary-dark: #1d4ed8;
+    --color-primary-light: #3b82f6;
+    --color-primary-bg: #eff6ff;
+    
+    /* Neutral colors for background and text */
+    --color-bg: #f8fafc;
+    --color-surface: #ffffff;
+    --color-border: #e2e8f0;
+    
+    /* Text */
+    --color-text-primary: #1e293b;
+    --color-text-secondary: #475569;
+    --color-text-light: #64748b;
+    
+    /* Status colors */
+    --color-success: #10b981;
+    --color-success-light: #d1fae5;
+    --color-danger: #ef4444;
+    --color-danger-light: #fee2e2;
+    --color-warning: #f59e0b;
+    --color-warning-light: #fef3c7;
+    --color-info: #0ea5e9;
+    --color-info-light: #e0f2fe;
+    
+    /* Grays with softer tones */
+    --gray-50: #f8fafc;
+    --gray-100: #f1f5f9;
+    --gray-200: #e2e8f0;
+    --gray-300: #cbd5e1;
+    --gray-400: #94a3b8;
+    --gray-500: #64748b;
+    --gray-600: #475569;
+    --gray-700: #334155;
+    --gray-800: #1e293b;
+    --gray-900: #0f172a;
+    
+    /* Colors by module */
+    --color-catalog: #4f46e5;
+    --color-inventory: #059669;
+    --color-purchases: #ea580c;
+    --color-sales: #0891b2;
+    --color-clients: #7c3aed;
+    --color-suppliers: #8b5cf6;
+    --color-dashboard: #0ea5e9;
+    
+    /* Variables for borders and shadows */
+    --border-radius: 0.5rem;
+    --border-radius-lg: 0.75rem;
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--color-bg);
+    color: var(--color-text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    line-height: 1.5;
+}
+
+/* ==========================================================================
+   HEADER 
+   ========================================================================== */
+
+.header-fixed {
+    position: sticky;
+    top: 0;
+    z-index: 1050;
+    background: var(--color-surface);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-sm);
+    padding: 0.75rem 0;
+}
+
+.header-fixed .nav-link {
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    color: var(--color-text-secondary);
+    border-radius: var(--border-radius);
+    transition: all 0.2s ease;
+}
+
+.header-fixed .nav-link:hover {
+    color: var(--color-primary);
+    background-color: var(--color-primary-bg);
+}
+
+/* ==========================================================================
+   CARDS 
+   ========================================================================== */
+
+.card-form,
+.card-list {
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+    transition: box-shadow 0.2s ease;
+}
+
+.card-form:hover,
+.card-list:hover {
+    box-shadow: var(--shadow-md);
+}
+
+.card-form .card-header,
+.card-list .card-header {
+    background: var(--gray-50);
+    padding: 1rem 1.5rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.card-form .card-body,
+.card-list .card-body {
+    padding: 1.5rem;
+}
+
+/* Stat card */
+.card-stat {
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-md);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    transition: all 0.3s ease;
+    overflow: hidden;
+}
+
+.card-stat:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+}
+
+.card-stat .card-body {
+    padding: 1.5rem;
+}
+
+/* ==========================================================================
+   TABLES 
+   ========================================================================== */
+
+.table-standard {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table-standard thead th {
+    background: var(--gray-50);
+    color: var(--color-text-secondary);
+    font-weight: 600;
+    border-bottom: 2px solid var(--color-border);
+    padding: 0.875rem 1rem;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+}
+
+.table-standard tbody td {
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text-primary);
+}
+
+.table-standard tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.table-standard tbody tr:hover {
+    background-color: var(--color-primary-bg);
+}
+
+/* ==========================================================================
+   FORMS 
+   ========================================================================== */
+
+.form-group-standard {
+    margin-bottom: 1.25rem;
+}
+
+.form-group-standard label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+}
+
+.form-group-standard .form-control,
+.form-group-standard .form-select {
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    padding: 0.625rem 0.875rem;
+    transition: all 0.2s ease;
+    width: 100%;
+    font-size: 0.95rem;
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+}
+
+.form-group-standard .form-control:focus,
+.form-group-standard .form-select:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    outline: none;
+}
+
+/* ==========================================================================
+   BUTTONS 
+   ========================================================================== */
+
+.btn-primary-standard {
+    background: var(--color-primary);
+    border: 1px solid var(--color-primary);
+    color: white;
+    padding: 0.625rem 1.5rem;
+    border-radius: var(--border-radius);
+    transition: all 0.2s ease;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.btn-primary-standard:hover {
+    background: var(--color-primary-dark);
+    border-color: var(--color-primary-dark);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+}
+
+.btn-primary-standard:active {
+    transform: translateY(0);
+}
+
+/* Secondary buttons */
+.btn-secondary-standard {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+    padding: 0.625rem 1.5rem;
+    border-radius: var(--border-radius);
+    transition: all 0.2s ease;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.btn-secondary-standard:hover {
+    background: var(--gray-50);
+    border-color: var(--gray-300);
+}
+
+/* ==========================================================================
+   PAGE HEADERS
+   ========================================================================== */
+
+.page-header {
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.page-header h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.page-header .subtitle {
+    color: var(--color-text-light);
+    font-size: 1rem;
+    font-weight: 400;
+}
+
+/* ==========================================================================
+   MODULES BY COLOR 
+   ========================================================================== */
+
+.module-catalog .card-header { 
+    border-left: 4px solid var(--color-catalog); 
+    background-color: rgba(79, 70, 229, 0.05);
+}
+
+.module-inventory .card-header { 
+    border-left: 4px solid var(--color-inventory);
+    background-color: rgba(5, 150, 105, 0.05);
+}
+
+.module-purchases .card-header { 
+    border-left: 4px solid var(--color-purchases);
+    background-color: rgba(234, 88, 12, 0.05);
+}
+
+.module-sales .card-header { 
+    border-left: 4px solid var(--color-sales);
+    background-color: rgba(8, 145, 178, 0.05);
+}
+
+.module-clients .card-header { 
+    border-left: 4px solid var(--color-clients);
+    background-color: rgba(124, 58, 237, 0.05);
+}
+
+.module-suppliers .card-header { 
+    border-left: 4px solid var(--color-suppliers);
+    background-color: rgba(139, 92, 246, 0.05);
+}
+
+/* ==========================================================================
+   SIDEBAR 
+   ========================================================================== */
+
+.sidebar {
+    min-height: 100vh;
+    background: var(--gray-900);
+    color: white;
+    border-right: 1px solid var(--gray-800);
+}
+
+.sidebar .nav-link {
+    color: var(--gray-300);
+    padding: 0.75rem 1rem;
+    border-radius: var(--border-radius);
+    transition: all 0.2s ease;
+    margin: 0.25rem 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.sidebar .nav-link:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
+    transform: translateX(2px);
+}
+
+.sidebar .nav-link.active {
+    background: var(--color-primary);
+    color: white;
+    box-shadow: var(--shadow-md);
+}
+
+.sidebar .sidebar-header {
+    padding: 1.5rem 1rem;
+    border-bottom: 1px solid var(--gray-800);
+    margin-bottom: 1rem;
+}
+
+.sidebar .sidebar-header h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: white;
+    margin: 0;
+}
+
+/* Responsive sidebar */
+@media (max-width: 768px) {
+    .sidebar {
+        min-height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--gray-800);
+    }
+    
+    .sidebar .nav-link {
+        margin: 0.125rem 0.5rem;
+    }
+}
+
+/* ==========================================================================
+   ADDITIONAL UTILITIES
+   ========================================================================== */
+
+/* Badges */
+.badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-primary {
+    background-color: var(--color-primary-bg);
+    color: var(--color-primary);
+}
+
+.badge-success {
+    background-color: var(--color-success-light);
+    color: var(--color-success);
+}
+
+.badge-warning {
+    background-color: var(--color-warning-light);
+    color: var(--color-warning);
+}
+
+/* Alerts */
+.alert {
+    padding: 1rem 1.25rem;
+    border-radius: var(--border-radius);
+    margin-bottom: 1rem;
+    border-left: 4px solid;
+}
+
+.alert-success {
+    background-color: var(--color-success-light);
+    border-color: var(--color-success);
+    color: var(--color-success);
+}
+
+.alert-warning {
+    background-color: var(--color-warning-light);
+    border-color: var(--color-warning);
+    color: var(--color-warning);
+}
+
+.alert-danger {
+    background-color: var(--color-danger-light);
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+}
+
+/* Grid and layout */
+.container-standard {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1rem;
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 -0.75rem;
+}
+
+.col {
+    padding: 0 0.75rem;
+    flex: 1;
+}

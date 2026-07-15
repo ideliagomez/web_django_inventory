@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block module_name %}sales_analysis{% endblock %}
+{% block title %}Sales Analysis{% endblock %}
+
+{% block content %}
+<!-- Page header -->
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <h1><i class="fas fa-chart-line"></i> Sales Analysis</h1>
+        <div class="btn-group">
+            <a href="{% url 'sales_analysis_recalculate_all' %}" 
+               class="btn btn-warning"
+               onclick="return confirm('Recalculate entire history? This may take a few moments.')">
+                <i class="fas fa-sync-alt"></i> Recalculate All
+            </a>
+            <a href="{% url 'sale_list' %}" class="btn btn-secondary">
+                <i class="fas fa-list"></i> View Sales
+            </a>
+        </div>
+    </div>
+    <p class="text-muted mb-0">Daily sales analysis with profit and savings calculation</p>
+</div>
+
+<!-- Filters -->
+<div class="card card-form mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Start Date</label>
+                {{ form.start_date|add_class:"form-control" }}
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">End Date</label>
+                {{ form.end_date|add_class:"form-control" }}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Search by date</label>
+                <div class="search-container">
+                    {{ form.search|add_class:"form-control search-input" }}
+                </div>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <div class="d-grid w-100">
+                    <button type="submit" class="btn btn-primary-standard">
+                        <i class="fas fa-filter"></i> Filter
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- General Summary -->
+{% if general_totals.total_sales %}
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-light">
+            <div class="card-body text-center">
+                <h6 class="text-muted mb-2">TOTAL SALES</h6>
+                <h3 class="text-success mb-0">${{ general_totals.total_sales|default:0|floatformat:2 }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-light">
+            <div class="card-body text-center">
+                <h6 class="text-muted mb-2">AVERAGE PROFIT (20%)</h6>
+                <h3 class="text-warning mb-0">${{ general_totals.total_profit|default:0|floatformat:2 }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-light">
+            <div class="card-body text-center">
+                <h6 class="text-muted mb-2">SAVINGS (30% of profit)</h6>
+                <h3 class="text-info mb-0">${{ general_totals.total_savings|default:0|floatformat:2 }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Analysis Table -->
+<div class="card card-list">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-chart-bar me-1"></i>
+            Daily Sales Analysis
+            <span class="badge badge-standard bg-primary ms-2">{{ analysis_list.paginator.count }}</span>
+        </h5>
+    </div>
+    
+    <div class="card-body">
+        <!-- Display messages -->
+        {% if messages %}
+        <div class="mb-3">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        {% if analysis_list %}
+        <div class="table-responsive">
+            <table class="table table-standard" id="analysisTable">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th class="text-end">Total Sales</th>
+                        <th class="text-end">Average Profit</th>
+                        <th class="text-end">Savings</th>
+                        <th class="text-center">Percentages</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for analysis in analysis_list %}
+                    <tr>
+                        <td>
+                            <strong>{{ analysis.date|date:"d/m/Y" }}</strong>
+                            <br>
+                            <small class="text-muted">{{ analysis.date|date:"l" }}</small>
+                        </td>
+                        <td class="text-end">
+                            <span class="fw-bold text-success">${{ analysis.total_sales|floatformat:2 }}</span>
+                        </td>
+                        <td class="text-end">
+                            <span class="fw-bold text-warning">${{ analysis.average_profit|floatformat:2 }}</span>
+                            <br>
+                            <small class="text-muted">(20% of total)</small>
+                        </td>
+                        <td class="text-end">
+                            <span class="fw-bold text-info">${{ analysis.savings|floatformat:2 }}</span>
+                            <br>
+                            <small class="text-muted">(30% of profit)</small>
+                        </td>
+                        <td class="text-center">
+                            <div class="progress" style="height: 20px;">
+                                <div class="progress-bar bg-warning" style="width: 20%;" 
+                                     data-bs-toggle="tooltip" title="Profit 20%"></div>
+                                <div class="progress-bar bg-info" style="width: 6%;" 
+                                     data-bs-toggle="tooltip" title="Savings 6% of total"></div>
+                            </div>
+                            <small class="text-muted">20% → 6% of total</small>
+                        </td>
+                        <td class="text-center">
+                            <form method="post" style="display: inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="date" value="{{ analysis.date|date:'Y-m-d' }}">
+                                <button type="submit" 
+                                        name="recalculate" 
+                                        class="btn btn-sm btn-outline-warning"
+                                        onclick="return confirm('Recalculate analysis for {{ analysis.date|date:"d/m/Y" }}?')">
+                                    <i class="fas fa-sync-alt"></i> Recalculate
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Container -->
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <!-- Rows per page selector -->
+            <div class="d-flex align-items-center">
+                <form method="get" class="d-flex align-items-center mb-0">
+                    <label class="me-2 mb-0">Show:</label>
+                    <select name="rows" class="form-select form-select-sm w-auto me-2" onchange="this.form.submit()">
+                        {% for option in row_options %}
+                            <option value="{{ option }}" {% if rows_per_page == option %}selected{% endif %}>{{ option }}</option>
+                        {% endfor %}
+                    </select>
+                    <span class="me-3">records</span>
+                    
+                    <!-- Keep filter parameters in the form -->
+                    {% if start_date %}
+                        <input type="hidden" name="start_date" value="{{ start_date }}">
+                    {% endif %}
+                    {% if end_date %}
+                        <input type="hidden" name="end_date" value="{{ end_date }}">
+                    {% endif %}
+                    {% if search_query %}
+                        <input type="hidden" name="search" value="{{ search_query }}">
+                    {% endif %}
+                    {% if analysis_list.number %}
+                        <input type="hidden" name="page" value="{{ analysis_list.number }}">
+                    {% endif %}
+                </form>
+            </div>
+
+            <!-- Pagination -->
+            <nav aria-label="Pagination">
+                <ul class="pagination justify-content-center mb-0">
+                    <!-- Previous Button -->
+                    {% if analysis_list.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ analysis_list.previous_page_number }}&rows={{ rows_per_page }}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            &laquo; Previous
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">&laquo; Previous</span>
+                    </li>
+                    {% endif %}
+
+                    <!-- Page numbers -->
+                    {% for i in analysis_list.paginator.page_range %}
+                        {% if analysis_list.number == i %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ i }}</span>
+                            </li>
+                        {% elif i >= analysis_list.number|add:-2 and i <= analysis_list.number|add:2 %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?page={{ i }}&rows={{ rows_per_page }}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">
+                                    {{ i }}
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    <!-- Next Button -->
+                    {% if analysis_list.has_next %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ analysis_list.next_page_number }}&rows={{ rows_per_page }}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            Next &raquo;
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">Next &raquo;</span>
+                    </li>
+                    {% endif %}
+                </ul>
+                <p class="text-center text-muted mt-2 mb-0">
+                    Page {{ analysis_list.number }} of {{ analysis_list.paginator.num_pages }}
+                </p>
+            </nav>
+        </div>
+
+        {% else %}
+        <div class="empty-state text-center py-5">
+            <div class="empty-state-icon mb-3">
+                <i class="fas fa-chart-line fa-3x text-muted"></i>
+            </div>
+            <h3 class="empty-state-title">No analysis records found</h3>
+            <p class="empty-state-message text-muted mb-4">
+                {% if start_date or end_date or search_query %}
+                    No results found for the applied filters
+                {% else %}
+                    No analysis data available. Recalculate the history.
+                {% endif %}
+            </p>
+            <a href="{% url 'sales_analysis_recalculate_all' %}" 
+               class="btn btn-warning"
+               onclick="return confirm('Recalculate entire history?')">
+                <i class="fas fa-sync-alt"></i> Recalculate History
+            </a>
+            {% if start_date or end_date or search_query %}
+                <a href="?" class="btn btn-outline-secondary ms-2">
+                    <i class="fas fa-times"></i> Clear filters
+                </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Legend -->
+<div class="card mt-4">
+    <div class="card-body">
+        <h6><i class="fas fa-info-circle"></i> How are these metrics calculated?</h6>
+        <ul class="mb-0">
+            <li><strong>Total Sales:</strong> Sum of all sales for the day</li>
+            <li><strong>Average Profit (20%):</strong> Assumed profit margin of 20% on total sales</li>
+            <li><strong>Savings (30% of profit):</strong> Recommended to save 30% of the average profit</li>
+            <li><strong>In percentages:</strong> Savings represent 6% of total sales (30% of 20%)</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    // Set max date for date inputs
+    const today = new Date().toISOString().split('T')[0];
+    $('input[type="date"]').attr('max', today);
+});
+</script>
+{% endblock %}
